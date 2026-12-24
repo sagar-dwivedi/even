@@ -50,6 +50,8 @@ test('records and removes a payment', async () => {
   const { id, asha, ravi } = await makeTrip()
   const path = `/trips/${id}/payments/${crypto.randomUUID()}`
   const payment = { fromId: ravi, toId: asha, amountPaise: 250 }
+  const expense = { payerId: asha, amountPaise: 500, note: 'Cab', sharedBy: [asha, ravi] }
+  await call('PUT', `/trips/${id}/expenses/${expenseId}`, expense)
 
   expect((await call('PUT', path, payment)).status).toBe(204)
   expect((await load(id)).payments).toHaveLength(1)
@@ -121,4 +123,29 @@ test('a full trip refuses new expenses but still saves edits', async () => {
 
   expect((await call('PUT', `/trips/${id}/expenses/${crypto.randomUUID()}`, expense)).status).toBe(400)
   expect((await call('PUT', `/trips/${id}/expenses/${ids[0]}`, expense)).status).toBe(204)
+})
+
+test('a debt cannot be paid twice, but the same save can be retried', async () => {
+  const { id, asha, ravi } = await makeTrip()
+  const expense = { payerId: asha, amountPaise: 600, note: 'Cab', sharedBy: [asha, ravi] }
+  await call('PUT', `/trips/${id}/expenses/${crypto.randomUUID()}`, expense)
+
+  const payment = { fromId: ravi, toId: asha, amountPaise: 300 }
+  const path = `/trips/${id}/payments/${crypto.randomUUID()}`
+  expect((await call('PUT', path, payment)).status).toBe(204)
+  expect((await call('PUT', path, payment)).status).toBe(204)
+  expect((await call('PUT', `/trips/${id}/payments/${crypto.randomUUID()}`, payment)).status).toBe(409)
+  expect((await load(id)).payments).toHaveLength(1)
+})
+
+test('editing a deleted expense does not bring it back', async () => {
+  const { id, asha, ravi } = await makeTrip()
+  const path = `/trips/${id}/expenses/${crypto.randomUUID()}`
+  const expense = { payerId: asha, amountPaise: 600, note: 'Cab', sharedBy: [asha, ravi] }
+  await call('PUT', path, expense)
+  expect((await call('PUT', path, { ...expense, amountPaise: 700, editing: true })).status).toBe(204)
+
+  await call('DELETE', path)
+  expect((await call('PUT', path, { ...expense, editing: true })).status).toBe(404)
+  expect((await load(id)).expenses).toEqual([])
 })

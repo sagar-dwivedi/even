@@ -1,0 +1,19 @@
+README.md
+  s_b07fc957812670::t_694556f5dc7000 3,5,7,9,11-14,16,18-19,21,23-27,29,31-34,36,38,40-45,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "f362077b8e5502c5ba8e1c75e0b1caa1c9ed9302",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

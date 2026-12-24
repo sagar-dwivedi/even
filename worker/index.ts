@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
+import type { Expense, Payment, Person, Trip } from '../src/lib/types'
 
 // Anyone holding a trip's id can read and change it, so every query filters by trip_id.
 const app = new Hono<{ Bindings: Env }>().basePath('/api')
@@ -12,10 +13,14 @@ function fail(message: string, status: 400 | 404 | 409 = 400): never {
   throw new HTTPException(status, { message })
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 async function readBody(c: Context): Promise<Record<string, unknown>> {
   const body: unknown = await c.req.json().catch(() => fail('Body must be JSON'))
-  if (typeof body !== 'object' || body === null) fail('Body must be a JSON object')
-  return body as Record<string, unknown>
+  if (!isObject(body)) fail('Body must be a JSON object')
+  return body
 }
 
 function text(value: unknown, field: string, max: number): string {
@@ -26,10 +31,10 @@ function text(value: unknown, field: string, max: number): string {
 }
 
 function amount(value: unknown): number {
-  if (!Number.isInteger(value) || (value as number) <= 0 || (value as number) > MAX_PAISE) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > MAX_PAISE) {
     fail('amountPaise must be a positive whole number of paise')
   }
-  return value as number
+  return value
 }
 
 function newId(value: string): string {
@@ -50,6 +55,12 @@ async function members(db: D1Database, tripId: string): Promise<Set<string>> {
 function member(people: Set<string>, value: unknown, field: string): string {
   if (typeof value !== 'string' || !people.has(value)) fail(`${field} is not on this trip`)
   return value
+}
+
+// D1 can't know a query's row type, so this is the one place we assert it.
+function rows<T>(result: D1Result | undefined): T[] {
+  if (!result) throw new Error('Missing query result')
+  return result.results as T[]
 }
 
 app.use(bodyLimit({ maxSize: 16 * 1024 }))
@@ -91,7 +102,7 @@ app.post('/trips', async (c) => {
 app.get('/trips/:tripId', async (c) => {
   const tripId = c.req.param('tripId')
   const db = c.env.DB
-  const [trip, people, expenses, payments] = await db.batch<Record<string, unknown>>(
+  const [trips, people, expenses, payments] = await db.batch(
     [
       'SELECT id, name FROM trips WHERE id = ?',
       'SELECT id, name, upi_id AS upiId FROM people WHERE trip_id = ? ORDER BY rowid',
@@ -101,14 +112,19 @@ app.get('/trips/:tripId', async (c) => {
          FROM payments WHERE trip_id = ? ORDER BY rowid`,
     ].map((sql) => db.prepare(sql).bind(tripId)),
   )
-  if (trip.results.length === 0) fail('Trip not found', 404)
+  const [found] = rows<Pick<Trip, 'id' | 'name'>>(trips)
+  if (!found) fail('Trip not found', 404)
 
-  return c.json({
-    ...trip.results[0],
-    people: people.results,
-    expenses: expenses.results.map((e) => ({ ...e, sharedBy: JSON.parse(e.sharedBy as string) })),
-    payments: payments.results,
-  })
+  const trip: Trip = {
+    ...found,
+    people: rows<Person>(people),
+    expenses: rows<Omit<Expense, 'sharedBy'> & { sharedBy: string }>(expenses).map((e) => ({
+      ...e,
+      sharedBy: JSON.parse(e.sharedBy) as string[], // only this file writes the column
+    })),
+    payments: rows<Payment>(payments),
+  }
+  return c.json(trip)
 })
 
 // PUT with an id made by the client both creates and edits, so a retried save

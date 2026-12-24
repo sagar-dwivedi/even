@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test'
+import type { Trip } from '../src/lib/types'
 import app from '../worker/index'
 import { testDb } from './d1'
 
@@ -14,17 +15,14 @@ function call(method: string, path: string, body?: unknown) {
 
 async function makeTrip(name = 'Goa') {
   const created = await call('POST', '/trips', { name, people: ['Asha', 'Ravi'] })
-  const { id } = (await created.json()) as { id: string }
-  const trip = await load(id)
-  return { id, asha: trip.people[0].id, ravi: trip.people[1].id }
+  const { id }: Pick<Trip, 'id'> = await created.json()
+  const [asha, ravi] = (await load(id)).people
+  if (!asha || !ravi) throw new Error('Trip was not created')
+  return { id, asha: asha.id, ravi: ravi.id }
 }
 
-async function load(id: string) {
-  return (await (await call('GET', `/trips/${id}`)).json()) as {
-    people: { id: string; name: string }[]
-    expenses: { id: string; amountPaise: number; sharedBy: string[] }[]
-    payments: { id: string }[]
-  }
+async function load(id: string): Promise<Trip> {
+  return (await call('GET', `/trips/${id}`)).json()
 }
 
 const expenseId = crypto.randomUUID()

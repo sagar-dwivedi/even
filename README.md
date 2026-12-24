@@ -6,6 +6,12 @@ You know the end of a trip: one person paid for the hotel, another for the cabs,
 
 > Even is not live yet. For now you can run it on your own computer.
 
+<p>
+  <img src="docs/start.png" width="240" alt="Creating a trip: its name and who is coming">
+  <img src="docs/trip.png" width="240" alt="A trip showing who pays whom and the list of expenses">
+  <img src="docs/add-expense.png" width="240" alt="Adding an expense: amount, payer and who shares it">
+</p>
+
 ## How it works
 
 1. **Create a trip.** Name it and add who's coming (2 to 30 people).

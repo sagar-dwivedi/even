@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { api, message } from './api'
+  import Avatar from './Avatar.svelte'
   import { formatPaise, parseRupees } from './money'
   import type { Expense, Trip } from './types'
 
@@ -40,6 +41,26 @@
     return `${exact ? '' : 'About '}${formatPaise(Math.floor(paise / sharedBy.length))} each`
   })
 
+  let choosing = $state(false)
+  let picker = $state<HTMLElement>()
+  let menu = $state<HTMLElement>()
+  const payer = $derived(trip.people.find((p) => p.id === payerId))
+
+  // Enter and Escape close the list, not submit the form or close the sheet.
+  function pickerKey(event: KeyboardEvent) {
+    if (!choosing || (event.key !== 'Enter' && event.key !== 'Escape')) return
+    if (event.target instanceof HTMLInputElement || (event.key === 'Escape' && event.target === picker)) {
+      event.preventDefault()
+      choosing = false
+      picker?.focus()
+    }
+  }
+
+  // Tapping or tabbing anywhere else closes the dropdown.
+  function closeOutside(event: Event) {
+    if (event.target instanceof Node && !menu?.contains(event.target)) choosing = false
+  }
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
     const amountPaise = parseRupees(amount)
@@ -61,6 +82,8 @@
   }
 </script>
 
+<svelte:window onpointerdown={closeOutside} onfocusin={closeOutside} />
+
 <!-- A native dialog gives focus trapping and Esc to close for free. -->
 <dialog
   aria-labelledby="expense-title"
@@ -69,47 +92,85 @@
   onclose={ondone}
 >
   <form onsubmit={save}>
-    <h2 id="expense-title">{editing ? 'Edit expense' : 'Add expense'}</h2>
+    <div class="sheet-head">
+      <h2 id="expense-title">{editing ? 'Edit expense' : 'Add expense'}</h2>
+      <button type="button" class="close" aria-label="Close" disabled={saving} onclick={ondone}>✕</button>
+    </div>
 
     <label class="amount">
-      Amount (₹)
-      <input bind:value={amount} inputmode="decimal" placeholder="0" autocomplete="off" required />
+      <span aria-hidden="true">₹</span>
+      <!-- svelte-ignore a11y_autofocus (a dialog should focus its first field) -->
+      <input
+        bind:value={amount}
+        aria-label="Amount in rupees"
+        inputmode="decimal"
+        placeholder="0"
+        autocomplete="off"
+        autofocus
+        required
+      />
     </label>
-    <label>
-      What for?
-      <input bind:value={note} placeholder="Dinner, cab, tickets…" required maxlength="100" />
-    </label>
-    <label>
-      Paid by
-      <select bind:value={payerId}>
+    <input bind:value={note} aria-label="What for?" placeholder="What was it for?" required maxlength="100" />
+    <details
+      class="picker"
+      bind:this={menu}
+      bind:open={choosing}
+      ontoggle={() => choosing && menu?.lastElementChild?.scrollIntoView({ block: 'nearest' })}
+    >
+      <summary bind:this={picker} onkeydown={pickerKey}>
+        <span>Paid by</span>
+        {#if payer}<Avatar name={payer.name} /><strong>{payer.name}</strong>{/if}
+      </summary>
+      <!-- detail is 0 for arrow keys, so only a tap or click closes the list -->
+      <div
+        class="list"
+        role="radiogroup"
+        aria-label="Paid by"
+        tabindex="-1"
+        onkeydown={pickerKey}
+        onclick={(e) => e.detail && (choosing = false)}
+      >
         {#each trip.people as person (person.id)}
-          <option value={person.id}>{person.name}</option>
-        {/each}
-      </select>
-    </label>
-    <fieldset>
-      <legend>Split between</legend>
-      <div class="chips">
-        {#each trip.people as person (person.id)}
-          <label class="chip">
-            <input type="checkbox" value={person.id} bind:group={sharedBy} />
-            {person.name}
+          <label class="option">
+            <input type="radio" name="payer" value={person.id} bind:group={payerId} />
+            <Avatar name={person.name} />
+            <span>{person.name}</span>
           </label>
         {/each}
       </div>
-      <p class="muted" aria-live="polite">{share}</p>
+    </details>
+    <fieldset>
+      <legend>
+        Split between
+        <button
+          type="button"
+          class="link"
+          onclick={() =>
+            (sharedBy = sharedBy.length === trip.people.length ? [] : trip.people.map((p) => p.id))}
+        >
+          {sharedBy.length === trip.people.length ? 'Clear' : 'Everyone'}
+        </button>
+      </legend>
+      <div class="list">
+        {#each trip.people as person (person.id)}
+          <label class="option">
+            <input type="checkbox" value={person.id} bind:group={sharedBy} />
+            <Avatar name={person.name} />
+            <span>{person.name}</span>
+          </label>
+        {/each}
+      </div>
     </fieldset>
 
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
-
-    <div class="buttons">
-      <button type="button" disabled={saving} onclick={ondone}>Cancel</button>
+    <div class="sheet-foot">
+      <p class="muted share" aria-live="polite">{share}</p>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
       <button class="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+      {#if editing}
+        <button type="button" class="link danger" disabled={saving} onclick={() => ondelete(editing)}>
+          Delete expense
+        </button>
+      {/if}
     </div>
-    {#if editing}
-      <button type="button" class="danger" disabled={saving} onclick={() => ondelete(editing)}>
-        Delete expense
-      </button>
-    {/if}
   </form>
 </dialog>

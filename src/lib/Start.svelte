@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, message } from './api'
+  import Avatar from './Avatar.svelte'
   import { recentTrips } from './recent'
   import type { Trip } from './types'
 
@@ -24,23 +25,29 @@
   }
 </script>
 
-<div class="columns start">
-<div>
-<h1>Even</h1>
-<p class="muted">Split a trip's costs and see who pays whom. No sign-up.</p>
-{#if recent.length}
-  <section class="card">
-    <h2>Your trips</h2>
-    <ul>
-      {#each recent as trip (trip.id)}
-        <li><a href="/t/{trip.id}">{trip.name}</a></li>
-      {/each}
-    </ul>
-  </section>
-{/if}
-</div>
+<div class="start">
+  <div class="intro">
+    <h1>Even</h1>
+    <p class="muted">Split a trip's costs and see who pays whom. No sign-up.</p>
+    {#if recent.length}
+      <section>
+        <h2>Your trips</h2>
+        <ul>
+          {#each recent as trip (trip.id)}
+            <li>
+              <a class="row" href="/t/{trip.id}">
+                <Avatar name={trip.name} />
+                <span>{trip.name}</span>
+                <span class="muted" aria-hidden="true">›</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
 
-<form class="card" onsubmit={create}>
+<form class="panel" onsubmit={create}>
   <label>
     Trip name
     <input bind:value={name} placeholder="Goa weekend" required maxlength="80" />

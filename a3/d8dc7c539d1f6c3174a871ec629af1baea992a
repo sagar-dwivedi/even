@@ -1,0 +1,23 @@
+package.json
+  s_b07fc957812670::t_f131c4b4a8f9ef 17,23
+tsconfig.app.json
+  s_b07fc957812670::t_f131c4b4a8f9ef 2
+bun.lock
+  s_b07fc957812670::t_8586a8dd26575b 11,17,212-213,228-269,282-283,364-365,378-379,384,396-397
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "a3d8dc7c539d1f6c3174a871ec629af1baea992a",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

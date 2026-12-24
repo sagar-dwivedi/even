@@ -1,0 +1,23 @@
+src/lib/Trip.svelte
+  s_b07fc957812670::t_da93580391c2d5 29-33,146
+src/app.css
+  s_b07fc957812670::t_c4fca9ce1a3b38 291-296,303-315
+  s_b07fc957812670::t_89235d64be7add 297-302
+  s_b07fc957812670::t_da93580391c2d5 274-290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "31fe544577d390a82ed81ec0934b3117d9d68a5c",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "unknown"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

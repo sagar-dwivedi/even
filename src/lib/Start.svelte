@@ -23,18 +23,34 @@
 </script>
 
 <h1>Even</h1>
-<p>Split a trip's costs. No sign-up.</p>
+<p class="muted">Split a trip's costs and see who pays whom. No sign-up.</p>
 
-<form onsubmit={create}>
-  <label>Trip name <input bind:value={name} required maxlength="80" /></label>
+<form class="card" onsubmit={create}>
+  <label>
+    Trip name
+    <input bind:value={name} placeholder="Goa weekend" required maxlength="80" />
+  </label>
 
   <fieldset>
     <legend>Who's in?</legend>
     {#each people as _, i}
-      <input bind:value={people[i]} aria-label="Person {i + 1}" maxlength="40" required={i < 2} />
+      <div class="person">
+        <input
+          bind:value={people[i]}
+          aria-label="Person {i + 1}"
+          placeholder={i === 0 ? 'Your name' : 'Friend’s name'}
+          maxlength="40"
+          required={i < 2}
+        />
+        {#if people.length > 2}
+          <button type="button" aria-label="Remove person {i + 1}" onclick={() => people.splice(i, 1)}>
+            ✕
+          </button>
+        {/if}
+      </div>
     {/each}
     {#if people.length < 30}
-      <button type="button" onclick={() => people.push('')}>Add person</button>
+      <button type="button" onclick={() => people.push('')}>+ Add person</button>
     {/if}
   </fieldset>
 

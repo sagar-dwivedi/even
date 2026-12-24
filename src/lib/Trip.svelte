@@ -10,9 +10,9 @@
   let trip = $state<Trip>()
   let error = $state('')
   let busy = $state(false)
-  let editing = $state<Expense>()
+  // Set while the add/edit dialog is open.
+  let form = $state<{ editing: Expense | undefined }>()
   let deleted = $state<Expense>()
-  let formNumber = $state(0)
   let shared = $state('')
   // One id per transfer until it saves, so a retry can't record a payment twice.
   const paymentIds = new Map<string, string>()
@@ -23,6 +23,8 @@
       ? settle(balances(trip.people.map((p) => p.id), trip.expenses, trip.payments))
       : [],
   )
+
+  const total = $derived(trip?.expenses.reduce((sum, e) => sum + e.amountPaise, 0) ?? 0)
 
   async function load() {
     try {
@@ -56,6 +58,7 @@
   }
 
   async function remove(expense: Expense) {
+    form = undefined
     if (await change('DELETE', `/expenses/${expense.id}`)) deleted = expense
   }
 
@@ -66,14 +69,8 @@
   }
 
   function done() {
-    editing = undefined
-    formNumber++
+    form = undefined
     load()
-  }
-
-  function edit(expense: Expense) {
-    editing = expense
-    scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function share() {
@@ -102,69 +99,89 @@
 {/if}
 
 {#if trip}
-  <h1>{trip.name}</h1>
-  <button onclick={share}>Share</button>
+  <header>
+    <div>
+      <h1>{trip.name}</h1>
+      <p class="muted">{trip.people.length} people · {formatPaise(total)} spent</p>
+    </div>
+    <button onclick={share}>Share</button>
+  </header>
   {#if shared}<p role="status">{shared}</p>{/if}
 
-  {#key `${editing?.id}:${formNumber}`}
-    <ExpenseForm {trip} {editing} ondone={done} />
-  {/key}
-
-  <h2>Who pays whom</h2>
-  <ul>
-    {#each transfers as transfer}
-      <li>
-        <span>
-          {nameOf(transfer.fromId)} pays {nameOf(transfer.toId)}
-          <strong>{formatPaise(transfer.amountPaise)}</strong>
-        </span>
-        <button disabled={busy} onclick={() => markPaid(transfer)}>Mark paid</button>
-      </li>
-    {:else}
-      <li>All even.</li>
-    {/each}
-  </ul>
-
-  {#if deleted}
-    <p role="status">Deleted “{deleted.note}”. <button disabled={busy} onclick={undo}>Undo</button></p>
-  {/if}
-
-  <h2>Expenses</h2>
-  <ul>
-    {#each trip.expenses.toReversed() as expense (expense.id)}
-      <li>
-        <span>
-          {expense.note} <strong>{formatPaise(expense.amountPaise)}</strong>
-          <small>
-            {nameOf(expense.payerId)} paid, shared by {expense.sharedBy.map(nameOf).join(', ')}
-          </small>
-        </span>
-        <span class="actions">
-          <button disabled={busy} onclick={() => edit(expense)}>Edit</button>
-          <button disabled={busy} onclick={() => remove(expense)}>Delete</button>
-        </span>
-      </li>
-    {:else}
-      <li>Nothing yet.</li>
-    {/each}
-  </ul>
-
-  {#if trip.payments.length}
-    <h2>Paid</h2>
+  <section class="card">
+    <h2>Who pays whom</h2>
     <ul>
-      {#each trip.payments as payment (payment.id)}
+      {#each transfers as transfer}
         <li>
           <span>
-            {nameOf(payment.fromId)} paid {nameOf(payment.toId)}
-            <strong>{formatPaise(payment.amountPaise)}</strong>
+            {nameOf(transfer.fromId)} → {nameOf(transfer.toId)}
+            <strong class="money">{formatPaise(transfer.amountPaise)}</strong>
           </span>
-          <button disabled={busy} onclick={() => change('DELETE', `/payments/${payment.id}`)}>
-            Undo
-          </button>
+          <button disabled={busy} onclick={() => markPaid(transfer)}>Mark paid</button>
+        </li>
+      {:else}
+        <li class="muted">
+          {trip.expenses.length ? 'All even. Nothing left to pay.' : 'Add an expense to start.'}
         </li>
       {/each}
     </ul>
+  </section>
+
+  {#if trip.expenses.length}
+    <section class="card">
+      <h2>Expenses</h2>
+      <ul>
+        {#each trip.expenses.toReversed() as expense (expense.id)}
+          <li>
+            <button class="row" disabled={busy} onclick={() => (form = { editing: expense })}>
+              <span>
+                {expense.note}
+                <small>
+                  {nameOf(expense.payerId)} paid · {expense.sharedBy.length === trip.people.length
+                    ? 'everyone'
+                    : expense.sharedBy.map(nameOf).join(', ')}
+                </small>
+              </span>
+              <strong>{formatPaise(expense.amountPaise)}</strong>
+              <span class="muted" aria-hidden="true">›</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if trip.payments.length}
+    <section class="card">
+      <h2>Paid</h2>
+      <ul>
+        {#each trip.payments as payment (payment.id)}
+          <li>
+            <span>
+              {nameOf(payment.fromId)} → {nameOf(payment.toId)}
+              <small>{formatPaise(payment.amountPaise)}</small>
+            </span>
+            <button disabled={busy} onclick={() => change('DELETE', `/payments/${payment.id}`)}>
+              Undo
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  <div class="bottom">
+    {#if deleted}
+      <p class="toast" role="status">
+        Deleted “{deleted.note}” <button disabled={busy} onclick={undo}>Undo</button>
+      </p>
+    {/if}
+    <button class="primary" onclick={() => (form = { editing: undefined })}>Add expense</button>
+  </div>
+
+  {#if form}
+    <ExpenseForm {trip} editing={form.editing} ondone={done} ondelete={remove} />
   {/if}
 {:else if !error}
-  <p>Loading…</p>
+  <p class="muted">Loading…</p>
 {/if}

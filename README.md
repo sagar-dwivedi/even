@@ -27,6 +27,9 @@ For example, Asha pays ₹900 for dinner for Asha, Ravi and Meera. Even shows:
 ## What you get
 
 - **Fair splits:** share an expense with only the people who joined in.
+- **Late joiners:** add someone to a trip at any time.
+- **Clear balances:** see what each person paid, owes or gets back.
+- **Your recent trips:** trips you've opened are listed on the start screen of that device.
 - **Exact amounts:** totals add up to the last paisa.
 - **Easy fixes:** edit any expense, or delete it and undo.
 - **Patchy signal is fine:** if a save fails, what you typed stays, and retrying won't add it twice.

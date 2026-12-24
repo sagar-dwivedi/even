@@ -89,3 +89,15 @@ test('rejects bad input', async () => {
   expect((await call('GET', '/trips/nope')).status).toBe(404)
   expect((await call('PUT', `/trips/nope/expenses/${expenseId}`, good)).status).toBe(404)
 })
+
+test('someone can join late, once', async () => {
+  const { id } = await makeTrip()
+  const path = `/trips/${id}/people/${crypto.randomUUID()}`
+  expect((await call('PUT', path, { name: 'Meera' })).status).toBe(204)
+  expect((await call('PUT', path, { name: 'Meera' })).status).toBe(204)
+  expect((await load(id)).people.map((p) => p.name)).toEqual(['Asha', 'Ravi', 'Meera'])
+
+  const again = `/trips/${id}/people/${crypto.randomUUID()}`
+  expect((await call('PUT', again, { name: 'asha' })).status).toBe(400)
+  expect((await call('PUT', `/trips/nope/people/${crypto.randomUUID()}`, { name: 'x' })).status).toBe(404)
+})

@@ -158,6 +158,28 @@ app.put('/trips/:tripId/expenses/:id', async (c) => {
   return c.body(null, 204)
 })
 
+// Someone who joins late. Earlier expenses keep their own list of sharers.
+app.put('/trips/:tripId/people/:id', async (c) => {
+  const tripId = c.req.param('tripId')
+  const id = newId(c.req.param('id'))
+  const name = text((await readBody(c)).name, 'name', 40)
+  const { results } = await c.env.DB.prepare('SELECT id, name FROM people WHERE trip_id = ?')
+    .bind(tripId)
+    .all<Pick<Person, 'id' | 'name'>>()
+  if (results.length === 0) fail('Trip not found', 404)
+  if (results.some((p) => p.id === id)) return c.body(null, 204) // a retried save
+  if (results.length >= 30) fail('A trip can have at most 30 people')
+  if (results.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail('Names must be unique')
+
+  const { meta } = await c.env.DB.prepare(
+    'INSERT INTO people (id, trip_id, name) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING',
+  )
+    .bind(id, tripId, name)
+    .run()
+  if (meta.changes === 0) fail('id is already in use', 409)
+  return c.body(null, 204)
+})
+
 app.put('/trips/:tripId/payments/:id', async (c) => {
   const tripId = c.req.param('tripId')
   const id = newId(c.req.param('id'))

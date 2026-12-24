@@ -10,6 +10,6 @@
     "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true, "traces": { "enabled": true } },
-  // database_id is filled in from `bunx wrangler d1 create even` before deploying
-  "d1_databases": [{ "binding": "DB", "database_name": "even", "database_id": "local" }]
+  // from `bunx wrangler d1 create even`; an id, not a secret
+  "d1_databases": [{ "binding": "DB", "database_name": "even", "database_id": "7db0df01-8752-4d2f-a8c9-d5c99ccc70a9" }]
 }

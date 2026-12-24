@@ -1,0 +1,27 @@
+package.json
+  s_b07fc957812670::t_7994de9dfbf6d8 10
+worker/index.ts
+  s_b07fc957812670::t_7994de9dfbf6d8 1-3,5-6,8-173
+test/api.test.ts
+  s_b07fc957812670::t_7994de9dfbf6d8 1-93
+test/d1.ts
+  s_b07fc957812670::t_7994de9dfbf6d8 1-28
+test/tsconfig.json
+  s_b07fc957812670::t_7994de9dfbf6d8 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "166f41029016ef1bb364f25c12fbc1c1504100e5",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

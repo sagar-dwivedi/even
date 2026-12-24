@@ -1,0 +1,30 @@
+wrangler.jsonc
+  s_b07fc957812670::t_b27e70bffd88f7 3,7-8
+src/App.svelte
+  s_b07fc957812670::t_b27e70bffd88f7 2
+src/svelte-env.d.ts
+  s_b07fc957812670::t_b05d1d6d4344a3 1-6
+package.json
+  s_b07fc957812670::t_6e63fb41258d26 4
+  s_b07fc957812670::t_b27e70bffd88f7 2,12
+index.html
+  s_b07fc957812670::t_b27e70bffd88f7 7
+bun.lock
+  s_b07fc957812670::t_c20fea2be47af4 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "c96e2ecfeada97fdc8bfe80da424e117f4bf1ec3",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

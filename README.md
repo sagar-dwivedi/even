@@ -4,7 +4,7 @@
 
 You know the end of a trip: one person paid for the hotel, another for the cabs, someone skipped dinner, and nobody remembers who owes what. Even keeps the count. Share one link in the group chat, everyone adds what they paid, and it works out the payments.
 
-> Even is not live yet. For now you can run it on your own computer.
+**Try it: [even.sagar-dw20.workers.dev](https://even.sagar-dw20.workers.dev)**
 
 <p>
   <img src="docs/start.png" width="240" alt="Creating a trip: its name and who is coming">

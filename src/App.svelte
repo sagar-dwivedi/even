@@ -1,3 +1,3 @@
 <main>
-  <h1>Split It Later</h1>
+  <h1>Even</h1>
 </main>

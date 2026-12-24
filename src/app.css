@@ -60,7 +60,7 @@ small {
 /* One column on a phone, then as many as fit, filling the whole width. */
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
   align-items: start;
   margin-top: 1rem;

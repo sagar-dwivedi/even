@@ -2,6 +2,7 @@
   import { api, message } from './api'
   import ExpenseForm from './ExpenseForm.svelte'
   import { formatPaise } from './money'
+  import { rememberTrip } from './recent'
   import { balances, settle } from './settle'
   import type { Expense, Transfer, Trip } from './types'
 
@@ -12,7 +13,9 @@
   let busy = $state(false)
   // Set while the add/edit dialog is open.
   let form = $state<{ editing: Expense | undefined }>()
-  let deleted = $state<Expense>()
+  let toast = $state<{ text: string; undo: () => Promise<boolean> }>()
+  let newName = $state('')
+  let personId = crypto.randomUUID()
   let shared = $state('')
   // One id per transfer until it saves, so a retry can't record a payment twice.
   const paymentIds = new Map<string, string>()
@@ -24,6 +27,13 @@
       : [],
   )
 
+  const balance = $derived(
+    trip
+      ? balances(trip.people.map((p) => p.id), trip.expenses, trip.payments)
+      : new Map<string, number>(),
+  )
+  const paidBy = (id: string) =>
+    trip?.expenses.filter((e) => e.payerId === id).reduce((sum, e) => sum + e.amountPaise, 0) ?? 0
   const total = $derived(trip?.expenses.reduce((sum, e) => sum + e.amountPaise, 0) ?? 0)
 
   function sharedLabel({ sharedBy }: Expense): string {
@@ -34,7 +44,9 @@
   async function load() {
     try {
       const response = await api('GET', `/trips/${tripId}`)
-      trip = await response.json()
+      const loaded: Trip = await response.json()
+      trip = loaded
+      rememberTrip(loaded)
       error = ''
     } catch (e) {
       error = message(e)
@@ -59,18 +71,34 @@
     const key = `${transfer.fromId}:${transfer.toId}:${transfer.amountPaise}`
     const id = paymentIds.get(key) ?? crypto.randomUUID()
     paymentIds.set(key, id)
-    if (await change('PUT', `/payments/${id}`, transfer)) paymentIds.delete(key)
+    if (!(await change('PUT', `/payments/${id}`, transfer))) return
+    paymentIds.delete(key)
+    toast = { text: 'Marked as paid', undo: () => change('DELETE', `/payments/${id}`) }
   }
 
   async function remove(expense: Expense) {
     form = undefined
-    if (await change('DELETE', `/expenses/${expense.id}`)) deleted = expense
+    if (!(await change('DELETE', `/expenses/${expense.id}`))) return
+    const { id, ...saved } = expense
+    toast = { text: `Deleted “${expense.note}”`, undo: () => change('PUT', `/expenses/${id}`, saved) }
   }
 
   async function undo() {
-    if (!deleted) return
-    const { id, ...expense } = deleted
-    if (await change('PUT', `/expenses/${id}`, expense)) deleted = undefined
+    if (await toast?.undo()) toast = undefined
+  }
+
+  // The message leaves by itself; a newer one restarts the clock.
+  $effect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => (toast = undefined), 8000)
+    return () => clearTimeout(timer)
+  })
+
+  async function addPerson(event: SubmitEvent) {
+    event.preventDefault()
+    if (!(await change('PUT', `/people/${personId}`, { name: newName }))) return
+    newName = ''
+    personId = crypto.randomUUID()
   }
 
   function done() {
@@ -165,7 +193,13 @@
               {nameOf(payment.fromId)} → {nameOf(payment.toId)}
               <small>{formatPaise(payment.amountPaise)}</small>
             </span>
-            <button disabled={busy} onclick={() => change('DELETE', `/payments/${payment.id}`)}>
+            <button
+              disabled={busy}
+              onclick={() => {
+                toast = undefined
+                change('DELETE', `/payments/${payment.id}`)
+              }}
+            >
               Undo
             </button>
           </li>
@@ -174,12 +208,35 @@
     </section>
   {/if}
 
+    <section class="card">
+      <h2>People</h2>
+      <ul>
+        {#each trip.people as person (person.id)}
+          {const net = $derived(balance.get(person.id) ?? 0)}
+          <li>
+            <span>
+              {person.name}
+              <small>paid {formatPaise(paidBy(person.id))}</small>
+            </span>
+            <strong class={{ owes: net < 0, gets: net > 0 }}>
+              {net > 0 ? `gets ${formatPaise(net)}` : net < 0 ? `owes ${formatPaise(-net)}` : 'even'}
+            </strong>
+          </li>
+        {/each}
+      </ul>
+      {#if trip.people.length < 30}
+        <form class="add-person" onsubmit={addPerson}>
+          <input bind:value={newName} aria-label="New person's name" placeholder="Someone else?" required maxlength="40" />
+          <button disabled={busy}>Add</button>
+        </form>
+      {/if}
+    </section>
   </div>
 
   <div class="bottom">
-    {#if deleted}
+    {#if toast}
       <p class="toast" role="status">
-        Deleted “{deleted.note}” <button disabled={busy} onclick={undo}>Undo</button>
+        {toast.text} <button disabled={busy} onclick={undo}>Undo</button>
       </p>
     {/if}
     <button class="primary" onclick={() => (form = { editing: undefined })}>Add expense</button>

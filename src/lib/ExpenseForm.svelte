@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { api, message } from './api'
-  import { parseRupees } from './money'
+  import { formatPaise, parseRupees } from './money'
   import type { Expense, Trip } from './types'
 
   type Props = {
@@ -32,6 +32,13 @@
   let sharedBy = $state([...initial.sharedBy])
   let saving = $state(false)
   let error = $state('')
+
+  const share = $derived.by(() => {
+    const paise = parseRupees(amount)
+    if (!paise || sharedBy.length === 0) return ''
+    const exact = paise % sharedBy.length === 0
+    return `${exact ? '' : 'About '}${formatPaise(Math.floor(paise / sharedBy.length))} each`
+  })
 
   async function save(event: SubmitEvent) {
     event.preventDefault()
@@ -90,6 +97,7 @@
           </label>
         {/each}
       </div>
+      <p class="muted" aria-live="polite">{share}</p>
     </fieldset>
 
     {#if error}<p class="error" role="alert">{error}</p>{/if}

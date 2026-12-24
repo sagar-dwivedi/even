@@ -1,7 +1,9 @@
 <script lang="ts">
   import { api, message } from './api'
+  import { recentTrips } from './recent'
   import type { Trip } from './types'
 
+  const recent = recentTrips()
   let name = $state('')
   let people = $state(['', ''])
   let saving = $state(false)
@@ -26,6 +28,16 @@
 <div>
 <h1>Even</h1>
 <p class="muted">Split a trip's costs and see who pays whom. No sign-up.</p>
+{#if recent.length}
+  <section class="card">
+    <h2>Your trips</h2>
+    <ul>
+      {#each recent as trip (trip.id)}
+        <li><a href="/t/{trip.id}">{trip.name}</a></li>
+      {/each}
+    </ul>
+  </section>
+{/if}
 </div>
 
 <form class="card" onsubmit={create}>

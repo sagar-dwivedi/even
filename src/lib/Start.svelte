@@ -22,8 +22,11 @@
   }
 </script>
 
+<div class="columns start">
+<div>
 <h1>Even</h1>
 <p class="muted">Split a trip's costs and see who pays whom. No sign-up.</p>
+</div>
 
 <form class="card" onsubmit={create}>
   <label>
@@ -57,3 +60,4 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <button class="primary" disabled={saving}>{saving ? 'Creating…' : 'Create link'}</button>
 </form>
+</div>

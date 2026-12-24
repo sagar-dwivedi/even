@@ -108,6 +108,7 @@
   </header>
   {#if shared}<p role="status">{shared}</p>{/if}
 
+  <div class="columns">
   <section class="card">
     <h2>Who pays whom</h2>
     <ul>
@@ -169,6 +170,8 @@
       </ul>
     </section>
   {/if}
+
+  </div>
 
   <div class="bottom">
     {#if deleted}

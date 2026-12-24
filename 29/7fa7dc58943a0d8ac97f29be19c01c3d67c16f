@@ -1,0 +1,19 @@
+README.md
+  s_b07fc957812670::t_e1d8135bd5bac7 9-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "297fa7dc58943a0d8ac97f29be19c01c3d67c16f",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "unknown"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

@@ -28,5 +28,6 @@
   },
   "dependencies": {
     "hono": "^5.0.5"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

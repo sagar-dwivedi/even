@@ -1,0 +1,24 @@
+src/lib/Trip.svelte
+  s_b07fc957812670::t_1ce261586cf8f7 111,174
+  s_b07fc957812670::t_02e9a160f90645 175
+src/app.css
+  s_b07fc957812670::t_1ce261586cf8f7 17-19,58-65,220,251-273
+src/lib/Start.svelte
+  s_b07fc957812670::t_1ce261586cf8f7 25-26,29,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "e75d5a1e9ba2ec9c6fe94afbb22a1672d7086134",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

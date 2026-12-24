@@ -1,0 +1,28 @@
+worker-configuration.d.ts
+  s_b07fc957812670::t_42458a47d699b2 2,6-7
+wrangler.jsonc
+  s_b07fc957812670::t_42458a47d699b2 12-15
+test/api.test.ts
+  s_b07fc957812670::t_42458a47d699b2 7-8,10,16,107-124
+worker/index.ts
+  s_b07fc957812670::t_42458a47d699b2 4,11,14,62-63,65-66,69-70,77-87,161-162,216
+  s_b07fc957812670::t_7bb6b9675843d6 64,67-68
+public/_headers
+  s_b07fc957812670::t_42458a47d699b2 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "00badfa0682fc4ade959de276c95d2fc4927978b",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

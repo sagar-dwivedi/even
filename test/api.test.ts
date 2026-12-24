@@ -4,13 +4,16 @@ import app from '../worker/index'
 import { testDb } from './d1'
 
 let DB: D1Database
+let allowed = true
+const limiter: RateLimit = { limit: async () => ({ success: allowed }) }
 beforeEach(async () => {
+  allowed = true
   DB = await testDb()
 })
 
 function call(method: string, path: string, body?: unknown) {
   const init = { method, body: body === undefined ? undefined : JSON.stringify(body) }
-  return app.request(`/api${path}`, init, { DB })
+  return app.request(`/api${path}`, init, { DB, CREATE_LIMIT: limiter, WRITE_LIMIT: limiter })
 }
 
 async function makeTrip(name = 'Goa') {
@@ -100,4 +103,22 @@ test('someone can join late, once', async () => {
   const again = `/trips/${id}/people/${crypto.randomUUID()}`
   expect((await call('PUT', again, { name: 'asha' })).status).toBe(400)
   expect((await call('PUT', `/trips/nope/people/${crypto.randomUUID()}`, { name: 'x' })).status).toBe(404)
+})
+
+test('a rate-limited visitor cannot write but can still read', async () => {
+  const { id } = await makeTrip()
+  allowed = false
+  expect((await call('POST', '/trips', { name: 'x', people: ['a', 'b'] })).status).toBe(429)
+  expect((await call('DELETE', `/trips/${id}/expenses/${expenseId}`)).status).toBe(429)
+  expect((await call('GET', `/trips/${id}`)).status).toBe(200)
+})
+
+test('a full trip refuses new expenses but still saves edits', async () => {
+  const { id, asha, ravi } = await makeTrip()
+  const expense = { payerId: asha, amountPaise: 100, note: 'Tea', sharedBy: [asha, ravi] }
+  const ids = Array.from({ length: 500 }, () => crypto.randomUUID())
+  for (const each of ids) await call('PUT', `/trips/${id}/expenses/${each}`, expense)
+
+  expect((await call('PUT', `/trips/${id}/expenses/${crypto.randomUUID()}`, expense)).status).toBe(400)
+  expect((await call('PUT', `/trips/${id}/expenses/${ids[0]}`, expense)).status).toBe(204)
 })

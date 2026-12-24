@@ -1,15 +1,17 @@
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
+import { secureHeaders } from 'hono/secure-headers'
 import type { Expense, Payment, Person, Trip } from '../src/lib/types'
 
 // Anyone holding a trip's id can read and change it, so every query filters by trip_id.
 const app = new Hono<{ Bindings: Env }>().basePath('/api')
 
 const MAX_PAISE = 1_000_000_000 // ₹1 crore
+const MAX_ENTRIES = 500 // expenses or payments on one trip, so one link can't fill the database
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function fail(message: string, status: 400 | 404 | 409 = 400): never {
+function fail(message: string, status: 400 | 404 | 409 | 429 = 400): never {
   throw new HTTPException(status, { message })
 }
 
@@ -57,12 +59,32 @@ function member(people: Set<string>, value: unknown, field: string): string {
   return value
 }
 
+/** Refuses a new row on a full trip. Edits to an existing row still save. */
+async function room(db: D1Database, table: 'expenses' | 'payments', tripId: string, id: string) {
+  const { results } = await db
+    .prepare(`SELECT COUNT(*) AS others FROM ${table} WHERE trip_id = ? AND id <> ?`)
+    .bind(tripId, id)
+    .all<{ others: number }>()
+  if ((results[0]?.others ?? 0) >= MAX_ENTRIES) fail(`A trip can have at most ${MAX_ENTRIES} ${table}`)
+}
+
 // D1 can't know a query's row type, so this is the one place we assert it.
 function rows<T>(result: D1Result | undefined): T[] {
   if (!result) throw new Error('Missing query result')
   return result.results as T[]
 }
 
+app.use(secureHeaders())
+// Per visitor address and Cloudflare location, so it slows abuse rather than counting exactly.
+app.use(async (c, next) => {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    const creating = c.req.method === 'POST' // only creating a trip is a POST
+    const limiter = creating ? c.env.CREATE_LIMIT : c.env.WRITE_LIMIT
+    const { success } = await limiter.limit({ key: c.req.header('cf-connecting-ip') ?? 'local' })
+    if (!success) fail('Too many requests. Wait a minute and try again.', 429)
+  }
+  await next()
+})
 app.use(bodyLimit({ maxSize: 16 * 1024 }))
 app.use(async (c, next) => {
   await next()
@@ -136,6 +158,8 @@ app.put('/trips/:tripId/expenses/:id', async (c) => {
   const body = await readBody(c)
   const people = await members(c.env.DB, tripId)
 
+  await room(c.env.DB, 'expenses', tripId, id)
+
   if (!Array.isArray(body.sharedBy) || body.sharedBy.length === 0) fail('sharedBy is required')
   const sharedBy = [...new Set(body.sharedBy.map((p) => member(people, p, 'sharedBy')))]
 
@@ -189,6 +213,7 @@ app.put('/trips/:tripId/payments/:id', async (c) => {
   const fromId = member(people, body.fromId, 'fromId')
   const toId = member(people, body.toId, 'toId')
   if (fromId === toId) fail('fromId and toId must differ')
+  await room(c.env.DB, 'payments', tripId, id)
 
   const { meta } = await c.env.DB.prepare(
     `INSERT INTO payments (id, trip_id, from_id, to_id, amount_paise) VALUES (?, ?, ?, ?, ?)

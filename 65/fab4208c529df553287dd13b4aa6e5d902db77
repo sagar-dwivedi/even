@@ -1,0 +1,33 @@
+src/App.svelte
+  s_b07fc957812670::t_199497a26726b4 1-8,10-14
+src/app.css
+  s_b07fc957812670::t_c43596663a2a3b 11-81
+src/lib/ExpenseForm.svelte
+  s_b07fc957812670::t_e7a795ceeda11d 1-77
+src/lib/Start.svelte
+  s_b07fc957812670::t_ec335288ccf333 1-43
+src/lib/Trip.svelte
+  s_b07fc957812670::t_daeedbcf81a6a1 1-170
+src/lib/api.ts
+  s_b07fc957812670::t_5a5dcd16edb6e3 1-16
+src/lib/money.test.ts
+  s_b07fc957812670::t_c05ccdba8c5173 1-13
+src/lib/money.ts
+  s_b07fc957812670::t_2f61f5f635e2e8 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "65fab4208c529df553287dd13b4aa6e5d902db77",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+src/lib/Trip.svelte
+  s_b07fc957812670::t_90559e67b5bcb7 5,16-18,30-36,47-49,74-76,81-83,87-89,97-101,211-214,216-220,222-233,237,239
+  s_b07fc957812670::t_781c473162a1da 90-96,196-202
+  s_b07fc957812670::t_3352a9300adb81 215,221
+README.md
+  s_b07fc957812670::t_781c473162a1da 30-32
+src/app.css
+  s_b07fc957812670::t_90559e67b5bcb7 316-335
+src/lib/Start.svelte
+  s_b07fc957812670::t_90559e67b5bcb7 3,6,31-40
+worker/index.ts
+  s_b07fc957812670::t_90559e67b5bcb7 161-182
+src/lib/recent.ts
+  s_b07fc957812670::t_90559e67b5bcb7 1-16
+test/api.test.ts
+  s_b07fc957812670::t_90559e67b5bcb7 92-103
+src/lib/ExpenseForm.svelte
+  s_b07fc957812670::t_90559e67b5bcb7 4,36-42,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "591801eda46302c11c1e4a79dbca20fabcb5714e",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "unknown"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

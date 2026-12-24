@@ -1,0 +1,23 @@
+public/manifest.webmanifest
+  s_b07fc957812670::t_bc1f0da54f03ad 1-13
+public/favicon.svg
+  s_b07fc957812670::t_bc1f0da54f03ad 1-4
+index.html
+  s_b07fc957812670::t_bc1f0da54f03ad 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "790d316efae976832a41c255dc980e97eb5b8eca",
+  "prompts": {},
+  "sessions": {
+    "s_b07fc957812670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201503a7-261d-4b2e-8f55-dacf0851b95a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Sagar Dwivedi <215736458+sagar-dwivedi@users.noreply.github.com>"
+    }
+  }
+}

@@ -71,7 +71,8 @@ app.use(async (c, next) => {
 
 app.onError((error, c) => {
   if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
-  console.error(error)
+  // an object, so Workers Logs can filter by field
+  console.error({ message: 'request failed', method: c.req.method, path: c.req.path, error: error.stack })
   return c.json({ error: 'Something went wrong' }, 500)
 })
 

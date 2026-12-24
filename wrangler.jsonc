@@ -2,8 +2,14 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "even",
   "main": "worker/index.ts",
-  "compatibility_date": "2026-09-01",
-  "assets": { "directory": "dist", "not_found_handling": "single-page-application" },
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    // otherwise opening an /api address in a browser gets the app's page
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
   // database_id is filled in from `bunx wrangler d1 create even` before deploying
   "d1_databases": [{ "binding": "DB", "database_name": "even", "database_id": "local" }]
 }

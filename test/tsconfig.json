@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.worker.json",
+  "compilerOptions": { "types": ["bun"] },
+  "include": [".", "../worker-configuration.d.ts"]
+}

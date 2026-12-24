@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import { balances, settle, type Expense } from './settle'
+import { balances, settle } from './settle'
 
 const people = ['asha', 'ravi', 'meera']
-const dinner: Expense = { payerId: 'asha', amountPaise: 90000, sharedBy: people }
+const dinner = { payerId: 'asha', amountPaise: 90000, sharedBy: people }
 
 test('splits equally and says who pays whom', () => {
   expect(settle(balances(people, [dinner]))).toEqual([
@@ -12,7 +12,7 @@ test('splits equally and says who pays whom', () => {
 })
 
 test('only those sharing an expense owe for it', () => {
-  const cab: Expense = { payerId: 'ravi', amountPaise: 500, sharedBy: ['asha', 'ravi'] }
+  const cab = { payerId: 'ravi', amountPaise: 500, sharedBy: ['asha', 'ravi'] }
   expect(Object.fromEntries(balances(people, [cab]))).toEqual({ asha: -250, ravi: 250, meera: 0 })
 })
 
@@ -44,7 +44,7 @@ test('random trips always end at zero', () => {
   const random = (n: number) => Math.floor(Math.random() * n)
   for (let run = 0; run < 500; run++) {
     const expenses = Array.from({ length: 1 + random(10) }, () => ({
-      payerId: ids[random(ids.length)],
+      payerId: ids[random(ids.length)]!, // the index is always in range
       amountPaise: 1 + random(100000),
       sharedBy: ids.slice(random(ids.length)),
     }))

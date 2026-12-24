@@ -1,12 +1,11 @@
 // All money is whole paise, so there is no floating point rounding.
-export type Expense = { payerId: string; amountPaise: number; sharedBy: string[] }
-export type Payment = { fromId: string; toId: string; amountPaise: number }
+import type { Expense, Transfer } from './types'
 
 /** Positive: the group owes this person. Negative: they owe the group. Sums to zero. */
 export function balances(
   peopleIds: string[],
-  expenses: Expense[],
-  payments: Payment[] = [],
+  expenses: Pick<Expense, 'payerId' | 'amountPaise' | 'sharedBy'>[],
+  payments: Transfer[] = [],
 ): Map<string, number> {
   const result = new Map(peopleIds.map((id) => [id, 0]))
 
@@ -42,9 +41,9 @@ export function balances(
 }
 
 /** Who pays whom: the biggest debtor pays the biggest creditor until all are at zero. */
-export function settle(balance: Map<string, number>): Payment[] {
+export function settle(balance: Map<string, number>): Transfer[] {
   const left = new Map(balance)
-  const result: Payment[] = []
+  const result: Transfer[] = []
 
   // ponytail: rescans everyone per payment, fine for a group of friends
   while (true) {

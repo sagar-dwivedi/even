@@ -9,9 +9,10 @@
     trip: Trip
     editing: Expense | undefined
     ondone: () => void
+    oncancel: () => void
     ondelete: (expense: Expense) => void
   }
-  let { trip, editing, ondone, ondelete }: Props = $props()
+  let { trip, editing, ondone, oncancel, ondelete }: Props = $props()
 
   // The parent recreates this form for each expense, so the props are only read once.
   const initial = untrack(() => {
@@ -61,6 +62,9 @@
     if (event.target instanceof Node && !menu?.contains(event.target)) choosing = false
   }
 
+  // After a refused save the trip on screen may be out of date, so reload it.
+  const close = () => (error ? ondone() : oncancel())
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
     const amountPaise = parseRupees(amount)
@@ -70,7 +74,7 @@
     saving = true
     error = ''
     try {
-      const expense = { payerId, amountPaise, note, sharedBy }
+      const expense = { payerId, amountPaise, note, sharedBy, editing: Boolean(editing) }
       await api('PUT', `/trips/${trip.id}/expenses/${initial.id}`, expense)
       localStorage.setItem(`payer:${trip.id}`, payerId)
       ondone()
@@ -89,12 +93,12 @@
   aria-labelledby="expense-title"
   {@attach (dialog) => dialog.showModal()}
   oncancel={(e) => saving && e.preventDefault()}
-  onclose={ondone}
+  onclose={close}
 >
   <form onsubmit={save}>
     <div class="sheet-head">
       <h2 id="expense-title">{editing ? 'Edit expense' : 'Add expense'}</h2>
-      <button type="button" class="close" aria-label="Close" disabled={saving} onclick={ondone}>✕</button>
+      <button type="button" class="close" aria-label="Close" disabled={saving} onclick={close}>✕</button>
     </div>
 
     <label class="amount">

@@ -41,7 +41,10 @@
     return sharedBy.length > 3 ? `${sharedBy.length} people` : sharedBy.map(nameOf).join(', ')
   }
 
+  let loadedAt = 0
+
   async function load() {
+    loadedAt = Date.now()
     try {
       const response = await api('GET', `/trips/${tripId}`)
       const loaded: Trip = await response.json()
@@ -60,6 +63,7 @@
       await load()
       return true
     } catch (e) {
+      await load()
       error = message(e)
       return false
     } finally {
@@ -101,6 +105,11 @@
     personId = crypto.randomUUID()
   }
 
+  // Coming back to the tab picks up others' changes, without refetching on every click away.
+  function refresh() {
+    if (Date.now() - loadedAt > 10_000) load()
+  }
+
   function done() {
     form = undefined
     load()
@@ -125,7 +134,7 @@
   load()
 </script>
 
-<svelte:window onfocus={load} />
+<svelte:window onfocus={refresh} />
 
 <nav>
   <a href="/">‹ All trips</a>
@@ -258,7 +267,7 @@
   </div>
 
   {#if form}
-    <ExpenseForm {trip} editing={form.editing} ondone={done} ondelete={remove} />
+    <ExpenseForm {trip} editing={form.editing} ondone={done} oncancel={() => (form = undefined)} ondelete={remove} />
   {/if}
 {:else if missing}
   <div class="missing">

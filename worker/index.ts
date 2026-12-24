@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
+import { balances } from '../src/lib/settle'
 import type { Expense, Payment, Person, Trip } from '../src/lib/types'
 
 // Anyone holding a trip's id can read and change it, so every query filters by trip_id.
@@ -34,7 +35,7 @@ function text(value: unknown, field: string, max: number): string {
 
 function amount(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > MAX_PAISE) {
-    fail('amountPaise must be a positive whole number of paise')
+    fail('Enter an amount up to ₹1 crore')
   }
   return value
 }
@@ -66,6 +67,40 @@ async function room(db: D1Database, table: 'expenses' | 'payments', tripId: stri
     .bind(tripId, id)
     .all<{ others: number }>()
   if ((results[0]?.others ?? 0) >= MAX_ENTRIES) fail(`A trip can have at most ${MAX_ENTRIES} ${table}`)
+}
+
+/**
+ * Refuses paying more than is owed, e.g. two phones both marking the same debt paid.
+ * The payment being saved is left out, so a retry still succeeds.
+ */
+async function stillOwed(db: D1Database, tripId: string, people: Set<string>, payment: Payment) {
+  const [expenses, payments] = await db.batch([
+    db
+      .prepare(
+        `SELECT payer_id AS payerId, amount_paise AS amountPaise, shared_by AS sharedBy
+           FROM expenses WHERE trip_id = ?`,
+      )
+      .bind(tripId),
+    db
+      .prepare(
+        `SELECT from_id AS fromId, to_id AS toId, amount_paise AS amountPaise
+           FROM payments WHERE trip_id = ? AND id <> ?`,
+      )
+      .bind(tripId, payment.id),
+  ])
+  const balance = balances(
+    [...people],
+    rows<Omit<Expense, 'id' | 'note' | 'sharedBy'> & { sharedBy: string }>(expenses).map((e) => ({
+      ...e,
+      sharedBy: JSON.parse(e.sharedBy) as string[],
+    })),
+    rows<Payment>(payments),
+  )
+  const owes = -(balance.get(payment.fromId) ?? 0)
+  const due = balance.get(payment.toId) ?? 0
+  if (payment.amountPaise > Math.min(owes, due)) {
+    fail('That is more than is still owed. It may already be marked as paid.', 409)
+  }
 }
 
 // D1 can't know a query's row type, so this is the one place we assert it.
@@ -163,6 +198,26 @@ app.put('/trips/:tripId/expenses/:id', async (c) => {
   if (!Array.isArray(body.sharedBy) || body.sharedBy.length === 0) fail('sharedBy is required')
   const sharedBy = [...new Set(body.sharedBy.map((p) => member(people, p, 'sharedBy')))]
 
+  const payerId = member(people, body.payerId, 'payerId')
+  const values = [
+    payerId,
+    amount(body.amountPaise),
+    text(body.note, 'note', 100),
+    JSON.stringify(sharedBy),
+  ]
+
+  // An edit only updates, so it can't bring back an expense someone else deleted.
+  if (body.editing === true) {
+    const { meta } = await c.env.DB.prepare(
+      `UPDATE expenses SET payer_id = ?, amount_paise = ?, note = ?, shared_by = ?
+       WHERE id = ? AND trip_id = ?`,
+    )
+      .bind(...values, id, tripId)
+      .run()
+    if (meta.changes === 0) fail('Someone else deleted this expense', 404)
+    return c.body(null, 204)
+  }
+
   const { meta } = await c.env.DB.prepare(
     `INSERT INTO expenses (id, trip_id, payer_id, amount_paise, note, shared_by)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -170,14 +225,7 @@ app.put('/trips/:tripId/expenses/:id', async (c) => {
        amount_paise = excluded.amount_paise, note = excluded.note, shared_by = excluded.shared_by
      WHERE expenses.trip_id = excluded.trip_id`,
   )
-    .bind(
-      id,
-      tripId,
-      member(people, body.payerId, 'payerId'),
-      amount(body.amountPaise),
-      text(body.note, 'note', 100),
-      JSON.stringify(sharedBy),
-    )
+    .bind(id, tripId, ...values)
     .run()
   if (meta.changes === 0) fail('id is already in use', 409)
   return c.body(null, 204)
@@ -214,6 +262,9 @@ app.put('/trips/:tripId/payments/:id', async (c) => {
   const toId = member(people, body.toId, 'toId')
   if (fromId === toId) fail('fromId and toId must differ')
   await room(c.env.DB, 'payments', tripId, id)
+  const amountPaise = amount(body.amountPaise)
+  // ponytail: check then insert, so two saves in the same instant can both pass
+  await stillOwed(c.env.DB, tripId, people, { id, fromId, toId, amountPaise })
 
   const { meta } = await c.env.DB.prepare(
     `INSERT INTO payments (id, trip_id, from_id, to_id, amount_paise) VALUES (?, ?, ?, ?, ?)
@@ -221,7 +272,7 @@ app.put('/trips/:tripId/payments/:id', async (c) => {
        amount_paise = excluded.amount_paise
      WHERE payments.trip_id = excluded.trip_id`,
   )
-    .bind(id, tripId, fromId, toId, amount(body.amountPaise))
+    .bind(id, tripId, fromId, toId, amountPaise)
     .run()
   if (meta.changes === 0) fail('id is already in use', 409)
   return c.body(null, 204)

@@ -271,3 +271,45 @@ dialog::backdrop {
     font-size: 1.25rem;
   }
 }
+
+/* Long names wrap; buttons and amounts never get squeezed. */
+button,
+.row > strong {
+  white-space: nowrap;
+}
+
+header > button,
+li > button:not(.row),
+.row > strong {
+  flex-shrink: 0;
+}
+
+header > div,
+.row > span:first-child {
+  min-width: 0;
+}
+
+li {
+  flex-wrap: wrap;
+}
+
+li > span {
+  flex: 1 1 8.5rem;
+}
+
+/* an expense row is a button, but its text must still wrap */
+.row {
+  white-space: normal;
+}
+
+li > button:not(.row) {
+  margin-left: auto;
+}
+
+.money {
+  white-space: nowrap;
+}
+
+h1 {
+  font-size: clamp(1.35rem, 6vw, 1.75rem);
+}

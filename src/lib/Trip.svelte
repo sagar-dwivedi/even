@@ -26,6 +26,11 @@
 
   const total = $derived(trip?.expenses.reduce((sum, e) => sum + e.amountPaise, 0) ?? 0)
 
+  function sharedLabel({ sharedBy }: Expense): string {
+    if (sharedBy.length === trip?.people.length) return 'everyone'
+    return sharedBy.length > 3 ? `${sharedBy.length} people` : sharedBy.map(nameOf).join(', ')
+  }
+
   async function load() {
     try {
       const response = await api('GET', `/trips/${tripId}`)
@@ -138,9 +143,7 @@
               <span>
                 {expense.note}
                 <small>
-                  {nameOf(expense.payerId)} paid · {expense.sharedBy.length === trip.people.length
-                    ? 'everyone'
-                    : expense.sharedBy.map(nameOf).join(', ')}
+                  {nameOf(expense.payerId)} paid · {sharedLabel(expense)}
                 </small>
               </span>
               <strong>{formatPaise(expense.amountPaise)}</strong>
